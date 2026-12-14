@@ -3,23 +3,28 @@
 // Sequence (starts when the chat intro slides away, see `chatintro:leaving`):
 //   1. suitcases roll in from the left
 //   2. the departures board flickers through random letters, then locks onto the text
-//   3. the headline appears top left, then the dashed heart flight path draws itself
+//   3. the headline appears top left
 // Everything is one SVG so the scene scales as a single picture.
 
 const rnd = (s: number) => { const x = Math.sin(s * 999) * 10000; return x - Math.floor(x); };
 
-// Skyline
-const buildings: { x: number; w: number; h: number; tone: number }[] = [];
-{
-  let bx = -900, i = 1;
-  while (bx < 2400) {
-    const w = 24 + Math.floor(rnd(i) * 40);
-    const h = 14 + Math.floor(rnd(i + 50) * 58);
-    buildings.push({ x: bx, w, h, tone: rnd(i + 9) > 0.5 ? 0 : 1 });
-    bx += w + Math.floor(rnd(i + 3) * 6);
-    i++;
+// Skyline: two layers (far = pale, near = darker) with rounded tops and a few stepped crowns
+function skyline(seed: number, from: number, to: number, wMin: number, wVar: number, hMin: number, hVar: number){
+  const out: { x: number; w: number; h: number; crown: boolean; ant: boolean }[] = [];
+  let x = from, i = seed;
+  while (x < to) {
+    const w = wMin + Math.floor(rnd(i) * wVar), h = hMin + Math.floor(rnd(i + 50) * hVar);
+    out.push({ x, w, h, crown: rnd(i + 7) > 0.62, ant: rnd(i + 13) > 0.86 });
+    x += w + Math.floor(rnd(i + 3) * 4); i++;
   }
+  return out;
 }
+const far = skyline(1, -900, 2400, 34, 26, 40, 56);
+const near = skyline(101, -900, 2400, 22, 26, 16, 44);
+const bPath = (b: { x: number; w: number; h: number }) => {
+  const t = 372 - b.h, r = 4;
+  return `M${b.x} 374V${t + r}Q${b.x} ${t} ${b.x + r} ${t}H${b.x + b.w - r}Q${b.x + b.w} ${t} ${b.x + b.w} ${t + r}V374Z`;
+};
 
 // Floor tiles (perspective)
 const vLines: { x1: number; x2: number }[] = [];
@@ -30,7 +35,7 @@ const hLines = [458, 478, 505, 540, 585, 645, 725, 840, 1000];
 
 // Plane windows
 const windows: number[] = [];
-for (let x = 846; x <= 1262; x += 24) windows.push(x);
+for (let x = 846; x <= 1262; x += 24) if (!(x > 828 && x < 858) && !(x > 1188 && x < 1222)) windows.push(x);
 
 const clouds = [
   [200, 290, 1.1], [505, 268, 0.8], [880, 92, 0.9], [925, 240, 1], [1250, 252, 0.9],
@@ -62,16 +67,28 @@ const clouds = [
         <stop offset="1" stop-color="#fff" stop-opacity="0" />
       </linearGradient>
       <linearGradient id="lh-maroon" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#9b2338" />
-        <stop offset="1" stop-color="#6c1527" />
+        <stop offset="0" stop-color="#e8243f" />
+        <stop offset="1" stop-color="#b8112b" />
       </linearGradient>
       <linearGradient id="lh-yellow" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="#fcd534" />
         <stop offset="1" stop-color="#e9a912" />
       </linearGradient>
 
+      <linearGradient id="lh-fus" gradientUnits="userSpaceOnUse" x1="0" y1="278" x2="0" y2="352"><stop offset="0" stop-color="#ffffff" /><stop offset="0.55" stop-color="#f1eee8" /><stop offset="1" stop-color="#d6d2cb" /></linearGradient>
+      <linearGradient id="lh-belly" gradientUnits="userSpaceOnUse" x1="0" y1="300" x2="0" y2="352"><stop offset="0" stop-color="#94253b" /><stop offset="1" stop-color="#651427" /></linearGradient>
+      <linearGradient id="lh-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ebef" /><stop offset="1" stop-color="#bcc2ca" /></linearGradient>
+      <linearGradient id="lh-engine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e9ee" /><stop offset="0.6" stop-color="#bcc2ca" /><stop offset="1" stop-color="#98a0aa" /></linearGradient>
+      <linearGradient id="lh-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#92243a" /><stop offset="1" stop-color="#6b1628" /></linearGradient>
+      <linearGradient id="lh-cushion" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#80202f" /><stop offset="1" stop-color="#581222" /></linearGradient>
+      <linearGradient id="lh-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbac50" /><stop offset="1" stop-color="#a77a2c" /></linearGradient>
+      <linearGradient id="lh-leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1c5833" /><stop offset="1" stop-color="#4cb06e" /></linearGradient>
+      <linearGradient id="lh-haze" gradientUnits="userSpaceOnUse" x1="0" y1="372" x2="0" y2="296"><stop offset="0" stop-color="#e8f3fc" stop-opacity="0.75" /><stop offset="1" stop-color="#e8f3fc" stop-opacity="0" /></linearGradient>
+      <linearGradient id="lh-tower" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fafcb" /><stop offset="1" stop-color="#6a8db0" /></linearGradient>
+      <linearGradient id="lh-sill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3d4b0" /><stop offset="1" stop-color="#bfab83" /></linearGradient>
+
       <clipPath id="lh-fuselage-clip">
-        <path d="M724 322C724 298 748 284 782 281L1285 266C1330 262 1372 246 1394 230L1398 258C1390 300 1345 332 1295 336L790 350C748 352 724 344 724 322Z" />
+        <path d="M728 318C728 298 748 285 780 282L1230 270C1290 268 1334 262 1368 246C1384 239 1398 238 1404 242C1400 276 1380 304 1340 322C1318 332 1300 336 1280 337L796 350C756 352 728 340 728 318Z" />
       </clipPath>
 
       <!-- little top-down plane, pointing right -->
@@ -83,27 +100,30 @@ const clouds = [
       </g>
 
       <g id="lh-plant">
-        <path d="M0 445C10 370 50 320 110 296C82 340 50 395 0 445Z" fill="#2f6b43" />
-        <path d="M0 445C5 400 20 350 60 320C50 360 30 410 0 445Z" fill="#3c8553" />
-        <path d="M0 445C30 400 80 370 140 372C100 395 50 420 0 445Z" fill="#276039" />
-        <path d="M0 445C0 380 -5 330 18 280C38 330 28 390 0 445Z" fill="#3a7d4f" />
+        <path d="M0 452C8 400 36 340 100 296C96 332 70 394 18 454Z" fill="url(#lh-leaf)" />
+        <path d="M0 452C0 396 10 340 40 288C60 340 52 402 18 454Z" fill="url(#lh-leaf)" opacity="0.92" />
+        <path d="M0 452C30 410 74 380 136 372C112 398 68 426 20 454Z" fill="url(#lh-leaf)" opacity="0.88" />
+        <path d="M0 452C-4 392 -2 330 24 268C46 330 40 398 14 454Z" fill="url(#lh-leaf)" />
+        <g fill="none" stroke="#bfeccb" stroke-width="1.6" stroke-linecap="round" opacity="0.35">
+          <path d="M6 448C30 394 60 342 96 302" /><path d="M8 448C18 396 28 340 40 296" /><path d="M10 448C40 418 80 392 124 378" /><path d="M6 448C8 390 12 330 24 276" />
+        </g>
       </g>
 
       <g id="lh-benchbase">
-        <rect x="-8" y="62" width="18" height="92" rx="9" fill="#b5873a" />
-        <rect x="480" y="62" width="18" height="92" rx="9" fill="#b5873a" />
-        <rect x="0" y="100" width="490" height="44" rx="12" fill="#651527" />
-        <rect x="14" y="0" width="152" height="108" rx="14" fill="#7b1d2e" />
-        <rect x="170" y="0" width="152" height="108" rx="14" fill="#7b1d2e" />
-        <rect x="326" y="0" width="152" height="108" rx="14" fill="#7b1d2e" />
-        <rect x="14" y="0" width="152" height="7" rx="3.5" fill="#963045" />
-        <rect x="170" y="0" width="152" height="7" rx="3.5" fill="#963045" />
-        <rect x="326" y="0" width="152" height="7" rx="3.5" fill="#963045" />
-        <rect x="20" y="144" width="450" height="8" rx="4" fill="#b5873a" />
-        <rect x="56" y="150" width="10" height="54" rx="3" fill="#b5873a" />
-        <rect x="424" y="150" width="10" height="54" rx="3" fill="#b5873a" />
-        <path d="M40 204H82A8 8 0 0 0 82 198H66V196H56V198H40A3 3 0 0 0 40 204Z" fill="#b5873a" />
-        <path d="M408 204H450A3 3 0 0 0 450 198H434V196H424V198H408A8 8 0 0 0 408 204Z" fill="#b5873a" />
+        <rect x="24" y="146" width="442" height="9" rx="4.5" fill="#9a6e28" />
+        <path d="M56 154H72L70 200H58Z" fill="url(#lh-gold)" /><rect x="44" y="198" width="40" height="9" rx="4.5" fill="#a77a2c" />
+        <path d="M418 154H434L432 200H420Z" fill="url(#lh-gold)" /><rect x="406" y="198" width="40" height="9" rx="4.5" fill="#a77a2c" />
+        <path d="M14 24C14 9 24 0 40 0H140C156 0 166 9 166 24V92C166 103 158 110 146 110H34C22 110 14 103 14 92Z" fill="url(#lh-back)" />
+        <path d="M40 6H140" stroke="#c0586c" stroke-width="3" stroke-linecap="round" opacity="0.45" />
+        <path d="M170 24C170 9 180 0 196 0H296C312 0 322 9 322 24V92C322 103 314 110 302 110H190C178 110 170 103 170 92Z" fill="url(#lh-back)" />
+        <path d="M196 6H296" stroke="#c0586c" stroke-width="3" stroke-linecap="round" opacity="0.45" />
+        <path d="M326 24C326 9 336 0 352 0H452C468 0 478 9 478 24V92C478 103 470 110 458 110H346C334 110 326 103 326 92Z" fill="url(#lh-back)" />
+        <path d="M352 6H452" stroke="#c0586c" stroke-width="3" stroke-linecap="round" opacity="0.45" />
+        <rect x="0" y="98" width="490" height="50" rx="22" fill="url(#lh-cushion)" />
+        <rect x="14" y="102" width="462" height="5" rx="2.5" fill="#fff" opacity="0.12" />
+        <path d="M166 106V138M324 106V138" stroke="#3f0c18" stroke-width="2" stroke-linecap="round" opacity="0.5" />
+        <rect x="-11" y="56" width="24" height="98" rx="12" fill="url(#lh-gold)" /><rect x="-6" y="62" width="5" height="70" rx="2.5" fill="#fff" opacity="0.28" />
+        <rect x="477" y="56" width="24" height="98" rx="12" fill="url(#lh-gold)" /><rect x="482" y="62" width="5" height="70" rx="2.5" fill="#fff" opacity="0.28" />
       </g>
     </defs>
 
@@ -121,13 +141,29 @@ const clouds = [
 
       <!-- skyline + tower -->
       <g>
-        {buildings.map((b) => (
-          <rect x={b.x} y={372 - b.h} width={b.w} height={b.h + 2} fill={b.tone ? '#8aaccb' : '#9dbad4'} />
-        ))}
-        <path d="M600 372L603 318H613L616 372Z" fill="#7e9fbe" />
-        <path d="M588 318H628L621 298H595Z" fill="#6d8fb0" />
-        <path d="M593 308H623L621 300H595Z" fill="#c9e1f3" />
-        <line x1="608" y1="298" x2="608" y2="282" stroke="#6d8fb0" stroke-width="2" />
+        <g fill="#b9d0e5">
+          {far.map((b) => (
+            <>
+              <path d={bPath(b)} />
+              {b.crown && <rect x={b.x + b.w * 0.25} y={372 - b.h - 9} width={b.w * 0.5} height="11" rx="2.5" />}
+              {b.ant && <rect x={b.x + b.w / 2 - 0.8} y={372 - b.h - 22} width="1.6" height="16" rx="0.8" />}
+            </>
+          ))}
+        </g>
+        <g fill="#92b4d1">
+          {near.map((b) => (
+            <>
+              <path d={bPath(b)} />
+              {b.crown && <rect x={b.x + b.w * 0.28} y={372 - b.h - 7} width={b.w * 0.44} height="9" rx="2" />}
+            </>
+          ))}
+        </g>
+        <path d="M601 372L605 316H611L615 372Z" fill="url(#lh-tower)" />
+        <path d="M588 312C588 304 596 298 608 298C620 298 628 304 628 312L622 322H594Z" fill="#6a8db0" />
+        <rect x="592" y="301" width="32" height="9" rx="4.5" fill="#d4e8f7" />
+        <ellipse cx="608" cy="298" rx="9" ry="3" fill="#7fa1c3" />
+        <line x1="608" y1="297" x2="608" y2="282" stroke="#6a8db0" stroke-width="2" stroke-linecap="round" />
+        <rect x="-3000" y="296" width="6500" height="78" fill="url(#lh-haze)" />
       </g>
 
       <!-- tarmac -->
@@ -136,27 +172,41 @@ const clouds = [
 
       <!-- plane -->
       <g id="lh-planebody">
-        <path d="M962 334H1190L1244 352H1004Z" fill="#cdd2d9" />
-        <rect x="1086" y="338" width="90" height="46" rx="23" fill="#c4c9d1" />
-        <ellipse cx="1092" cy="361" rx="8" ry="19" fill="#4c5058" />
-        <path d="M724 322C724 298 748 284 782 281L1285 266C1330 262 1372 246 1394 230L1398 258C1390 300 1345 332 1295 336L790 350C748 352 724 344 724 322Z" fill="#f4f1ec" />
-        <g clip-path="url(#lh-fuselage-clip)">
-          <path d="M700 326L1300 304L1400 262V420H700Z" fill="#7b1d2e" />
-          <path d="M700 322L1300 300L1400 258" fill="none" stroke="#c9a24b" stroke-width="2.5" />
-        </g>
-        <path d="M1292 268L1338 226H1392L1406 262Z" fill="#7b1d2e" />
-        <path d="M1344 253C1338 247 1340 237 1346 234C1350 232 1353 235 1351 239C1349 244 1352 247 1358 248C1364 249 1366 254 1360 256C1354 258 1348 257 1344 253Z" fill="#f4f1ec" />
-        <path d="M768 292H784L781 300H770ZM787 292H802L799 300H789Z" fill="#20395c" />
-        {windows.map((x) => <rect x={x} y={297 - (x - 846) * 0.012} width="11" height="14" rx="5" fill="#2b4a73" />)}
+        <path d="M1318 312C1346 304 1380 296 1414 288L1418 297C1388 313 1352 323 1322 327Z" fill="#c4c9d1" />
+        <path d="M984 338C1060 331 1168 332 1206 338C1238 343 1258 351 1264 358C1250 361 1230 361 1210 361L1012 359C998 354 988 346 984 338Z" fill="url(#lh-wing)" />
+        <path d="M1250 354L1266 336C1270 332 1277 335 1275 340L1264 360Z" fill="#c4c9d1" />
+        <rect x="1118" y="338" width="14" height="16" fill="#aab1ba" />
+        <path d="M1090 362C1090 348 1100 340 1114 340H1166C1182 340 1192 350 1192 362C1192 374 1182 384 1166 384H1114C1100 384 1090 376 1090 362Z" fill="url(#lh-engine)" />
+        <ellipse cx="1094" cy="362" rx="8" ry="20" fill="#3d4148" /><ellipse cx="1096" cy="362" rx="5" ry="15" fill="#5b616a" />
+        <path d="M1114 347H1164" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.6" />
+        <g fill="#8a9099"><rect x="742.5" y="330" width="6" height="52" rx="3" /><rect x="1006" y="330" width="9" height="54" rx="3" /><rect x="1003" y="376" width="19" height="5" rx="2.5" /></g>
+        <g fill="#23252b"><circle cx="745" cy="380" r="8" /><circle cx="1004" cy="382" r="8" /><circle cx="1018" cy="382" r="8" /></g>
+        <g fill="#8d939d"><circle cx="745" cy="380" r="3" /><circle cx="1004" cy="382" r="3" /><circle cx="1018" cy="382" r="3" /></g>
+        <path d="M728 318C728 298 748 285 780 282L1230 270C1290 268 1334 262 1368 246C1384 239 1398 238 1404 242C1400 276 1380 304 1340 322C1318 332 1300 336 1280 337L796 350C756 352 728 340 728 318Z" fill="#ffffff" stroke="#d3d9e1" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M1296 273C1312 252 1334 228 1350 216C1360 209 1374 207 1382 211C1386 224 1386 244 1390 262C1358 266 1326 271 1296 273Z" fill="#ffffff" stroke="#d3d9e1" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M766 293C772 289 790 288 806 289L803 300C790 301 776 301 768 300Z" fill="#20395c" />
+        <path d="M772 292C782 291 792 291 800 292" stroke="#8fb4e0" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.7" />
+        <rect x="834" y="286" width="20" height="48" rx="9" transform="rotate(-1.6 844 310)" fill="none" stroke="#cfcac1" stroke-width="1.6" />
+        <rect x="1194" y="278" width="20" height="46" rx="9" transform="rotate(-1.6 1204 301)" fill="none" stroke="#cfcac1" stroke-width="1.6" />
+        {windows.map((x) => <rect x={x} y={296 - (x - 846) * 0.028} width="11" height="15" rx="5.5" transform={`rotate(-1.6 ${x + 5.5} ${296 - (x - 846) * 0.028 + 7.5})`} fill="#2b4a73" stroke="#e8e3da" stroke-width="1.5" />)}
       </g>
 
       <!-- window frame -->
-      <g fill="#b9a98a">
-        <rect x="-3000" y="219" width="6500" height="5" opacity="0.9" />
-        {[-620, -310, 3, 311, 978, 1405, 1733, 2043].map((x) => <rect x={x} y="-3000" width="16" height="3445" />)}
+      <g>
+        <rect x="-3000" y="219" width="6500" height="6" fill="#bfae8c" /><rect x="-3000" y="219" width="6500" height="2" fill="#d8c9a8" />
+        {[-620, -310, 3, 311, 978, 1405, 1733, 2043].map((x) => (
+          <g>
+            <rect x={x} y="-3000" width="16" height="3445" fill="#bfae8c" />
+            <rect x={x} y="-3000" width="3" height="3445" fill="#d8c9a8" />
+            <rect x={x + 13} y="-3000" width="3" height="3445" fill="#a89774" />
+          </g>
+        ))}
       </g>
-      <rect x="-3000" y="440" width="6500" height="18" fill="#cbb892" />
-      <rect x="-3000" y="440" width="6500" height="3" fill="#e6d7b4" />
+      <g fill="#fff" opacity="0.07">
+        <path d="M130 -200L230 -200L20 440L-80 440Z" /><path d="M480 -200L520 -200L310 440L270 440Z" /><path d="M1080 -200L1170 -200L960 440L870 440Z" />
+      </g>
+      <rect x="-3000" y="438" width="6500" height="22" rx="4" fill="url(#lh-sill)" />
+      <rect x="-3000" y="438" width="6500" height="3" fill="#f1e6c8" />
 
       <!-- floor -->
       <rect x="-3000" y="458" width="6500" height="900" fill="url(#lh-floor)" />
@@ -175,52 +225,30 @@ const clouds = [
     <g id="lh-benches">
       <use href="#lh-benchbase" x="70" y="380" />
       <use href="#lh-benchbase" x="912" y="380" />
-      <g fill="none" stroke="#f1e0c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" font-family="DM Sans, sans-serif">
-        <!-- left: envelope, heart, hotel -->
-        <g transform="translate(70 380)">
-          <rect x="63" y="30" width="54" height="36" rx="3" />
-          <path d="M63 33L90 52L117 33" />
-          <path d="M246 68C224 52 226 34 238 33C243 33 246 37 246 40C246 37 249 33 254 33C266 34 268 52 246 68Z" />
-          <rect x="384" y="36" width="36" height="32" />
-          <path d="M380 36H424" />
-          <rect x="398" y="54" width="8" height="14" />
-          <path d="M389 43H393M397 43H401M405 43H409M413 43H417" stroke-width="2.5" />
-          <circle cx="394" cy="29" r="1.6" fill="#f1e0c8" /><circle cx="402" cy="26" r="1.6" fill="#f1e0c8" /><circle cx="410" cy="29" r="1.6" fill="#f1e0c8" />
-        </g>
-        <!-- right: money bag, check in, question mark -->
-        <g transform="translate(912 380)">
-          <path d="M82 28H98L93 37H87Z" />
-          <path d="M87 37C70 48 66 70 90 70C114 70 110 48 93 37Z" />
-          <text x="90" y="63" text-anchor="middle" font-size="22" font-weight="700" fill="#f1e0c8" stroke="none">£</text>
-          <text x="246" y="46" text-anchor="middle" font-size="18" font-weight="700" fill="#f1e0c8" stroke="none" letter-spacing="1">CHECK</text>
-          <text x="246" y="68" text-anchor="middle" font-size="18" font-weight="700" fill="#f1e0c8" stroke="none" letter-spacing="1">IN</text>
-          <text x="402" y="70" text-anchor="middle" font-size="58" font-weight="500" fill="#f1e0c8" stroke="none">?</text>
-        </g>
-      </g>
     </g>
 
     <!-- ===== suitcases (roll in) ===== -->
     <g class="lh-roll lh-roll-m">
       <ellipse cx="665" cy="597" rx="70" ry="6" fill="#000" opacity="0.18" />
       <g id="lh-caseM">
-        <rect x="640" y="372" width="5" height="36" fill="#b9bdc4" />
-        <rect x="684" y="372" width="5" height="36" fill="#b9bdc4" />
-        <rect x="636" y="364" width="58" height="9" rx="4.5" fill="#26262b" />
-        <rect x="603" y="404" width="124" height="176" rx="18" fill="url(#lh-maroon)" />
-        <rect x="603" y="404" width="124" height="14" rx="7" fill="#5c1120" opacity="0.7" />
-        <g stroke="#000" stroke-opacity="0.13" stroke-width="3"><line x1="640" y1="424" x2="640" y2="566" /><line x1="665" y1="424" x2="665" y2="566" /><line x1="690" y1="424" x2="690" y2="566" /></g>
-        <!-- generic shield sticker (not a club crest) -->
-        <path d="M648 436H682V464C682 478 670 486 665 489C660 486 648 478 648 464Z" fill="#cf2434" stroke="#f3ead6" stroke-width="3" />
-        <text x="665" y="466" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="11" fill="#f3ead6">COYG</text>
+        <rect x="639" y="368" width="7" height="42" rx="3.5" fill="#c3c8cf" /><rect x="684" y="368" width="7" height="42" rx="3.5" fill="#c3c8cf" />
+        <rect x="641" y="368" width="2" height="42" fill="#fff" opacity="0.65" /><rect x="686" y="368" width="2" height="42" fill="#fff" opacity="0.65" />
+        <rect x="633" y="360" width="64" height="13" rx="6.5" fill="#2a2a30" /><rect x="638" y="362" width="54" height="3" rx="1.5" fill="#fff" opacity="0.22" />
+        <rect x="603" y="404" width="124" height="176" rx="20" fill="url(#lh-maroon)" />
+        <path d="M603 426C603 414 611 404 623 404H707C719 404 727 414 727 426V434H603Z" fill="#7a0b1c" opacity="0.32" />
+        <rect x="610" y="411" width="110" height="162" rx="14" fill="none" stroke="#000" stroke-opacity="0.15" stroke-width="2" />
+        <rect x="611" y="420" width="9" height="136" rx="4.5" fill="#fff" opacity="0.2" />
+        <rect x="638" y="426" width="6" height="128" rx="3" fill="#000" opacity="0.1" /><rect x="644" y="426" width="2" height="128" rx="1" fill="#fff" opacity="0.14" /><rect x="662" y="426" width="6" height="128" rx="3" fill="#000" opacity="0.1" /><rect x="668" y="426" width="2" height="128" rx="1" fill="#fff" opacity="0.14" /><rect x="686" y="426" width="6" height="128" rx="3" fill="#000" opacity="0.1" /><rect x="692" y="426" width="2" height="128" rx="1" fill="#fff" opacity="0.14" />
+                <path d="M649 437H681V462C681 476 671 484 665 487C659 484 649 476 649 462Z" fill="#8e0c21" stroke="#f3ead6" stroke-width="3" stroke-linejoin="round" />
+        <text x="665" y="465" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="11" fill="#f3ead6">COYG</text>
         <circle cx="700" cy="523" r="13" fill="#f3ead6" />
-        <path d="M700 533V520" stroke="#6b4a2a" stroke-width="2" /><path d="M700 520C692 518 690 513 692 512M700 520C708 518 710 513 708 512M700 520C698 514 702 511 705 511" fill="none" stroke="#2f8a4f" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M700 533V520" stroke="#6b4a2a" stroke-width="2" stroke-linecap="round" /><path d="M700 520C692 518 690 513 692 512M700 520C708 518 710 513 708 512M700 520C698 514 702 511 705 511" fill="none" stroke="#2f8a4f" stroke-width="2.4" stroke-linecap="round" />
         <circle cx="633" cy="541" r="13" fill="#f3ead6" />
-        <use href="#lh-plane" transform="translate(633 541) rotate(-25) scale(.4)" fill="#7b1d2e" />
-        <g transform="translate(678 549)"><circle cx="-6" cy="0" r="5.5" fill="#26262b" /><circle cx="6" cy="0" r="5.5" fill="#26262b" /><path d="M-1 -1H1" stroke="#26262b" stroke-width="2" /></g>
+        <use href="#lh-plane" transform="translate(633 541) rotate(-25) scale(.4)" fill="#c4152e" stroke="#c4152e" stroke-width="5" stroke-linejoin="round" />
+        <g transform="translate(678 549)"><circle cx="-6" cy="0" r="5.5" fill="#26262b" /><circle cx="6" cy="0" r="5.5" fill="#26262b" /><path d="M-1 -1H1" stroke="#26262b" stroke-width="2" stroke-linecap="round" /></g>
         <g class="lh-wheel-wrap">
-          <rect x="620" y="578" width="10" height="6" fill="#2a2a2f" /><rect x="700" y="578" width="10" height="6" fill="#2a2a2f" />
-          <g class="lh-wheel"><circle cx="625" cy="588" r="9" fill="#1c1c20" /><line x1="625" y1="580" x2="625" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="625" cy="588" r="2.6" fill="#8d8d96" /></g>
-          <g class="lh-wheel"><circle cx="705" cy="588" r="9" fill="#1c1c20" /><line x1="705" y1="580" x2="705" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="705" cy="588" r="2.6" fill="#8d8d96" /></g>
+          <rect x="618" y="577" width="14" height="9" rx="4" fill="#2a2a2f" /><rect x="698" y="577" width="14" height="9" rx="4" fill="#2a2a2f" />
+          <g class="lh-wheel"><circle cx="625" cy="588" r="9" fill="#1c1c20" /><circle cx="625" cy="588" r="5.5" fill="#3a3c44" /><line x1="625" y1="581" x2="625" y2="595" stroke="#7b7f89" stroke-width="2" stroke-linecap="round" /><circle cx="625" cy="588" r="2.4" fill="#a3a7b1" /></g><g class="lh-wheel"><circle cx="705" cy="588" r="9" fill="#1c1c20" /><circle cx="705" cy="588" r="5.5" fill="#3a3c44" /><line x1="705" y1="581" x2="705" y2="595" stroke="#7b7f89" stroke-width="2" stroke-linecap="round" /><circle cx="705" cy="588" r="2.4" fill="#a3a7b1" /></g>
         </g>
       </g>
       <use href="#lh-caseM" transform="translate(0 1194) scale(1 -1)" opacity="0.14" />
@@ -229,25 +257,26 @@ const clouds = [
     <g class="lh-roll lh-roll-y">
       <ellipse cx="789" cy="597" rx="66" ry="6" fill="#000" opacity="0.18" />
       <g id="lh-caseY">
-        <rect x="767" y="360" width="5" height="36" fill="#b9bdc4" />
-        <rect x="808" y="360" width="5" height="36" fill="#b9bdc4" />
-        <rect x="762" y="352" width="56" height="9" rx="4.5" fill="#26262b" />
-        <rect x="731" y="392" width="116" height="188" rx="18" fill="url(#lh-yellow)" />
-        <rect x="731" y="392" width="116" height="14" rx="7" fill="#c98a0a" opacity="0.6" />
-        <g stroke="#000" stroke-opacity="0.1" stroke-width="3"><line x1="758" y1="412" x2="758" y2="568" /><line x1="781" y1="412" x2="781" y2="568" /><line x1="804" y1="412" x2="804" y2="568" /></g>
-        <rect x="742" y="434" width="88" height="30" rx="15" fill="#f8b9d1" stroke="#fff" stroke-width="2.5" transform="rotate(-4 786 449)" />
+        <rect x="766" y="356" width="7" height="42" rx="3.5" fill="#c3c8cf" /><rect x="808" y="356" width="7" height="42" rx="3.5" fill="#c3c8cf" />
+        <rect x="768" y="356" width="2" height="42" fill="#fff" opacity="0.65" /><rect x="810" y="356" width="2" height="42" fill="#fff" opacity="0.65" />
+        <rect x="760" y="348" width="61" height="13" rx="6.5" fill="#2a2a30" /><rect x="765" y="350" width="51" height="3" rx="1.5" fill="#fff" opacity="0.22" />
+        <rect x="731" y="392" width="116" height="188" rx="20" fill="url(#lh-yellow)" />
+        <path d="M731 414C731 402 739 392 751 392H827C839 392 847 402 847 414V422H731Z" fill="#c98a0a" opacity="0.32" />
+        <rect x="738" y="399" width="102" height="174" rx="14" fill="none" stroke="#000" stroke-opacity="0.15" stroke-width="2" />
+        <rect x="739" y="408" width="9" height="148" rx="4.5" fill="#fff" opacity="0.3" />
+        <rect x="755" y="414" width="6" height="140" rx="3" fill="#000" opacity="0.1" /><rect x="761" y="414" width="2" height="140" rx="1" fill="#fff" opacity="0.14" /><rect x="778" y="414" width="6" height="140" rx="3" fill="#000" opacity="0.1" /><rect x="784" y="414" width="2" height="140" rx="1" fill="#fff" opacity="0.14" /><rect x="801" y="414" width="6" height="140" rx="3" fill="#000" opacity="0.1" /><rect x="807" y="414" width="2" height="140" rx="1" fill="#fff" opacity="0.14" />
+                <rect x="742" y="434" width="88" height="30" rx="15" fill="#f8b9d1" stroke="#fff" stroke-width="2.5" transform="rotate(-4 786 449)" />
         <text x="786" y="456" text-anchor="middle" font-family="DM Sans, sans-serif" font-style="italic" font-weight="700" font-size="18" fill="#d33c85" transform="rotate(-4 786 449)">Swiftie</text>
-        <g transform="translate(768 500)">
+        <g transform="translate(768 502)">
           <circle r="15" fill="#c9cad8" stroke="#fff" stroke-width="2" />
           <path d="M-15 0H15M0 -15V15M-10 -10C-4 -4 4 -4 10 -10M-10 10C-4 4 4 4 10 10" stroke="#8b8da6" stroke-width="1.2" fill="none" />
           <path d="M-6 -7L-3 -4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
         </g>
         <path d="M815 474L818 482L827 483L820 489L822 498L815 493L808 498L810 489L803 483L812 482Z" fill="#46a2e3" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
-        <path d="M816 536C802 526 802 514 810 514C813 514 816 517 816 519C816 517 819 514 822 514C830 514 830 526 816 536Z" fill="#ef476f" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+        <path d="M816 538C802 528 802 516 810 516C813 516 816 519 816 521C816 519 819 516 822 516C830 516 830 528 816 538Z" fill="#ef476f" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
         <g class="lh-wheel-wrap">
-          <rect x="747" y="578" width="10" height="6" fill="#2a2a2f" /><rect x="821" y="578" width="10" height="6" fill="#2a2a2f" />
-          <g class="lh-wheel"><circle cx="752" cy="588" r="9" fill="#1c1c20" /><line x1="752" y1="580" x2="752" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="752" cy="588" r="2.6" fill="#8d8d96" /></g>
-          <g class="lh-wheel"><circle cx="826" cy="588" r="9" fill="#1c1c20" /><line x1="826" y1="580" x2="826" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="826" cy="588" r="2.6" fill="#8d8d96" /></g>
+          <rect x="745" y="577" width="14" height="9" rx="4" fill="#2a2a2f" /><rect x="819" y="577" width="14" height="9" rx="4" fill="#2a2a2f" />
+          <g class="lh-wheel"><circle cx="752" cy="588" r="9" fill="#1c1c20" /><circle cx="752" cy="588" r="5.5" fill="#3a3c44" /><line x1="752" y1="581" x2="752" y2="595" stroke="#7b7f89" stroke-width="2" stroke-linecap="round" /><circle cx="752" cy="588" r="2.4" fill="#a3a7b1" /></g><g class="lh-wheel"><circle cx="826" cy="588" r="9" fill="#1c1c20" /><circle cx="826" cy="588" r="5.5" fill="#3a3c44" /><line x1="826" y1="581" x2="826" y2="595" stroke="#7b7f89" stroke-width="2" stroke-linecap="round" /><circle cx="826" cy="588" r="2.4" fill="#a3a7b1" /></g>
         </g>
       </g>
       <use href="#lh-caseY" transform="translate(0 1194) scale(1 -1)" opacity="0.14" />
@@ -259,31 +288,26 @@ const clouds = [
       <line x1="1366" y1="-3000" x2="1366" y2="46" stroke="#2a2d34" stroke-width="4" />
       <rect x="1018" y="45" width="397" height="163" rx="6" fill="#14171d" stroke="#0a0c10" stroke-width="2" />
       <rect x="1024" y="51" width="385" height="151" rx="3" fill="none" stroke="#2b2f38" stroke-width="1.5" />
-      <use href="#lh-plane" transform="translate(1086 72) scale(1.15)" fill="#f2b33d" />
+      <use href="#lh-plane" transform="translate(1086 72) scale(1.15)" fill="#f2b33d" stroke="#f2b33d" stroke-width="2.5" stroke-linejoin="round" />
       <text x="1130" y="82" font-family="DM Sans, sans-serif" font-weight="700" font-size="27" fill="#f2b33d">Departures</text>
       <rect x="1032" y="98" width="369" height="2.5" fill="#f2b33d" />
       <g id="lh-cells"></g>
     </g>
 
-    <!-- ===== headline + flight path ===== -->
+    <!-- ===== headline ===== -->
     <g id="lh-hl-wide" class="lh-hl">
-      <text class="lh-line" x="82" y="112" style="transition-delay:0s">A WEDDING? TECHNICALLY.</text>
-      <text class="lh-line" x="82" y="176" style="transition-delay:.35s">A HOLIDAY? ABSOLUTELY.</text>
+      <g id="lh-tilt">
+        <text class="lh-line" x="1368" y="112" style="transition-delay:0s">A <tspan class="pop">WEDDING?</tspan> TECHNICALLY.</text>
+        <text class="lh-line" x="1368" y="176" style="transition-delay:.35s">A <tspan class="pop">HOLIDAY?</tspan> <tspan class="hot">ABSOLUTELY.</tspan></text>
+      </g>
     </g>
     <g id="lh-hl-tall" class="lh-hl">
-      <text class="lh-line" x="0" y="0" style="transition-delay:0s">A WEDDING?</text>
+      <text class="lh-line" x="0" y="0" style="transition-delay:0s">A <tspan class="pop">WEDDING?</tspan></text>
       <text class="lh-line" x="0" y="0" style="transition-delay:.2s">TECHNICALLY.</text>
-      <text class="lh-line" x="0" y="0" style="transition-delay:.45s">A HOLIDAY?</text>
-      <text class="lh-line" x="0" y="0" style="transition-delay:.65s">ABSOLUTELY.</text>
+      <text class="lh-line" x="0" y="0" style="transition-delay:.45s">A <tspan class="pop">HOLIDAY?</tspan></text>
+      <text class="lh-line hot" x="0" y="0" style="transition-delay:.65s">ABSOLUTELY.</text>
     </g>
 
-    <g id="lh-flight">
-      <mask id="lh-flightmask" maskUnits="userSpaceOnUse" x="300" y="150" width="420" height="150">
-        <path id="lh-maskpath" d="M372 217C408 215 432 240 470 238C492 237 508 234 520 232C500 218 492 208 500 200C507 193 518 196 520 204C522 196 533 193 540 200C548 208 540 218 520 232C548 236 590 236 626 214" fill="none" stroke="#fff" stroke-width="12" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
-      </mask>
-      <path id="lh-flightpath" d="M372 217C408 215 432 240 470 238C492 237 508 234 520 232C500 218 492 208 500 200C507 193 518 196 520 204C522 196 533 193 540 200C548 208 540 218 520 232C548 236 590 236 626 214" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 9" mask="url(#lh-flightmask)" />
-      <use id="lh-flightplane" href="#lh-plane" fill="#fff" opacity="0" transform="translate(372 217)" />
-    </g>
   </svg>
 </section>
 
@@ -319,14 +343,17 @@ const clouds = [
   #lh-svg .lh-cell rect{fill:#1c2028}
   #lh-svg .lh-cell line{stroke:#0e1015;stroke-width:1.2}
 
-  /* headline */
+  /* headline: chunky, tilted, outlined, with a hard shadow */
   #lh-svg .lh-line{
-    font-family:"DM Sans",system-ui,sans-serif;font-style:italic;font-weight:700;
-    fill:#fff;font-size:58px;letter-spacing:.01em;
-    filter:drop-shadow(0 2px 0 rgba(12,48,102,.28));
-    opacity:0;transform:translateY(26px);
-    transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1);
+    font-family:"Titan One","Arial Rounded MT Bold","Arial Black",Impact,sans-serif;font-weight:400;
+    fill:#fff;font-size:60px;letter-spacing:.02em;
+    stroke:#0f3a7a;stroke-width:9px;stroke-linejoin:round;paint-order:stroke fill;
+    filter:drop-shadow(0 5px 0 #0a2a5c);
+    opacity:0;transform:translateY(34px) scale(.92);transform-box:fill-box;transform-origin:center;
+    transition:opacity .5s ease,transform .75s cubic-bezier(.34,1.56,.64,1);
   }
+  #lh-svg .lh-line .pop{fill:#ff8fb8}
+  #lh-svg .lh-line .hot,#lh-svg .lh-line.hot{fill:#ffd23f}
   #lounge.go2 .lh-line{opacity:1;transform:none}
   #lh-svg .lh-hl{display:none}
   #lounge[data-mode="wide"] #lh-hl-wide{display:block}
@@ -380,8 +407,8 @@ const clouds = [
 
   // ---- layout: one SVG, but the camera (viewBox) and a few groups adapt to the screen
   const $ = id => document.getElementById(id);
-  const hlWide = $('lh-hl-wide'), hlTall = $('lh-hl-tall'), board = $('lh-board'), flight = $('lh-flight');
-  const wideLines = hlWide.querySelectorAll('.lh-line'), tallLines = hlTall.querySelectorAll('.lh-line');
+  const hlWide = $('lh-hl-wide'), hlTall = $('lh-hl-tall'), board = $('lh-board');
+  const wideLines = hlWide.querySelectorAll('text.lh-line'), tallLines = hlTall.querySelectorAll('.lh-line');
 
   function fit(el, targetW, base){
     el.style.fontSize = base + 'px';
@@ -417,11 +444,18 @@ const clouds = [
     $('lh-plantR').setAttribute('transform', 'translate(' + (x0 + W) + ' 0) scale(-1 1)');
 
     if (mode === 'wide') {
-      board.setAttribute('transform', 'translate(0 ' + y0 + ')');
-      const fs = fit(wideLines[0], 730, 58);
-      wideLines.forEach((l, i) => { l.style.fontSize = fs + 'px'; l.setAttribute('y', 112 + y0 + i * fs * 1.1); });
-      flight.setAttribute('transform', 'translate(0 ' + (y0 + Math.max(0, (fs - 58) * 2)) + ')');
-      flight.style.display = '';
+      const mx = 56, bw = 397;
+      board.setAttribute('transform', 'translate(' + (x0 + mx - 1018) + ' ' + y0 + ')');
+      const right = x0 + W - mx - 6;
+      const avail = W - mx * 2 - bw - 56;
+      const fs = Math.min(74, fit(wideLines[0], avail, 60));
+      wideLines.forEach((l, i) => {
+        l.style.fontSize = fs + 'px';
+        l.setAttribute('text-anchor', 'end');
+        l.setAttribute('x', right);
+        l.setAttribute('y', y0 + 24 + fs * 1.0 + i * fs * 1.16);
+      });
+      $('lh-tilt').setAttribute('transform', 'rotate(-2.5 ' + right + ' ' + (y0 + 100) + ')');
     } else {
       const m = 24, tw = W - m * 2;
       const fs = Math.min(56, fit(tallLines[1], tw, 56));
@@ -432,8 +466,6 @@ const clouds = [
       });
       const hlBottom = y0 + 64 + 3 * fs * 1.08;
       const fsc = Math.min(1, tw / 300);
-      flight.setAttribute('transform', 'translate(' + (x0 + m - 372 * fsc) + ' ' + (hlBottom + 36 - 217 * fsc) + ') scale(' + fsc + ')');
-      flight.style.display = '';
       const s = tw / 397;
       const by = hlBottom + 74;
       board.setAttribute('transform', 'translate(' + (x0 + m) + ' ' + by + ') scale(' + s + ') translate(-1018 -45)');
@@ -445,31 +477,16 @@ const clouds = [
   const wait = ms => new Promise(res => timers.push(setTimeout(res, ms)));
   const alive = t => t === token;
 
-  const fpath = $('lh-flightpath'), fmask = $('lh-maskpath'), fplane = $('lh-flightplane');
-  function planeAt(p){
-    const L = fpath.getTotalLength();
-    const pt = fpath.getPointAtLength(p * L);
-    const pt2 = fpath.getPointAtLength(Math.min(L, p * L + 1.5));
-    const ang = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
-    fplane.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y + ') rotate(' + ang + ')');
-  }
-
   function reset(){
     token++; timers.forEach(clearTimeout); timers = [];
     hero.classList.remove('go', 'go2');
     cells.forEach(c => { setText(c, ''); c.locked = false; });
-    fmask.setAttribute('stroke-dashoffset', 100);
-    fplane.setAttribute('opacity', 0);
-    planeAt(0);
   }
 
   function showFinal(){
     token++; timers.forEach(clearTimeout);
     hero.classList.add('go', 'go2');
     cells.forEach(c => setText(c, c.ch === ' ' ? '' : c.ch));
-    fmask.setAttribute('stroke-dashoffset', 0);
-    fplane.setAttribute('opacity', 1);
-    planeAt(1);
   }
 
   // Letters tick over one by one, left to right, row by row. Each one clicks through a few
@@ -502,21 +519,6 @@ const clouds = [
     });
   }
 
-  function drawFlight(t){
-    return new Promise(res => {
-      const dur = 1900, t0 = performance.now();
-      fplane.setAttribute('opacity', 1);
-      const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-      (function step(now){
-        if (!alive(t)) return res();
-        const p = Math.min(1, (now - t0) / dur), e = ease(p);
-        fmask.setAttribute('stroke-dashoffset', 100 * (1 - e));
-        planeAt(e);
-        p < 1 ? requestAnimationFrame(step) : res();
-      })(t0);
-    });
-  }
-
   async function run(){
     reset();
     const t = token;
@@ -530,7 +532,6 @@ const clouds = [
     await wait(400);           if (!alive(t)) return;
     hero.classList.add('go2');                      // 3. headline
     await wait(1400);          if (!alive(t)) return;
-    await drawFlight(t);                            //    heart flight path
   }
 
   // keep the layout right while resizing
