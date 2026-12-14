@@ -1,6 +1,6 @@
 ---
 // Chat intro: plays the first messages, then slides away to reveal the page.
-// Listen for `chatintro:done` on document to run anything after it ends.
+// Events on document: `chatintro:start` (playing), `chatintro:leaving` (starts sliding away), `chatintro:done` (gone).
 // Call window.wcPlay() to replay it.
 const imgBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/`;
 ---
@@ -187,6 +187,7 @@ const imgBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/`;
     intro.classList.remove('wc-gone');
     intro.style.display = '';
     document.documentElement.classList.add('wc-locked');
+    document.dispatchEvent(new CustomEvent('chatintro:start'));   // hook: intro (re)starting
 
     await wait(900);
     plain('30 May 2023', 'wc-stamp wc-fade');
@@ -216,6 +217,7 @@ const imgBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/`;
     done = true;
     timers.forEach(clearTimeout); timers = [];
     intro.classList.add('wc-gone');
+    document.dispatchEvent(new CustomEvent('chatintro:leaving'));  // hook: intro has started sliding away
     document.documentElement.classList.remove('wc-locked');
     window.scrollTo(0, 0);
     setTimeout(() => {

@@ -1,0 +1,551 @@
+---
+// Airport lounge hero.
+// Sequence (starts when the chat intro slides away, see `chatintro:leaving`):
+//   1. suitcases roll in from the left
+//   2. the departures board flickers through random letters, then locks onto the text
+//   3. the headline appears top left, then the dashed heart flight path draws itself
+// Everything is one SVG so the scene scales as a single picture.
+
+const rnd = (s: number) => { const x = Math.sin(s * 999) * 10000; return x - Math.floor(x); };
+
+// Skyline
+const buildings: { x: number; w: number; h: number; tone: number }[] = [];
+{
+  let bx = -900, i = 1;
+  while (bx < 2400) {
+    const w = 24 + Math.floor(rnd(i) * 40);
+    const h = 14 + Math.floor(rnd(i + 50) * 58);
+    buildings.push({ x: bx, w, h, tone: rnd(i + 9) > 0.5 ? 0 : 1 });
+    bx += w + Math.floor(rnd(i + 3) * 6);
+    i++;
+  }
+}
+
+// Floor tiles (perspective)
+const vLines: { x1: number; x2: number }[] = [];
+for (let k = -45; k <= 45; k++) {
+  vLines.push({ x1: 712 + k * 70, x2: 712 + k * 70 * 5.23 });
+}
+const hLines = [458, 478, 505, 540, 585, 645, 725, 840, 1000];
+
+// Plane windows
+const windows: number[] = [];
+for (let x = 846; x <= 1262; x += 24) windows.push(x);
+
+const clouds = [
+  [200, 290, 1.1], [505, 268, 0.8], [880, 92, 0.9], [925, 240, 1], [1250, 252, 0.9],
+  [-250, 230, 1], [-420, 120, 0.9], [1650, 200, 1], [1800, 110, 0.9], [2000, 260, 1.1], [-640, 270, 1],
+];
+---
+
+<section id="lounge" aria-labelledby="lounge-title">
+  <h1 id="lounge-title" class="lh-sr">A wedding? Technically. A holiday? Absolutely.</h1>
+  <p class="lh-sr">Chesterman-Skeen wedding, Dominican Republic, boarding 2029.</p>
+
+  <svg id="lh-svg" viewBox="0 0 1424 634" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lh-sky" gradientUnits="userSpaceOnUse" x1="0" y1="-1300" x2="0" y2="372">
+        <stop offset="0" stop-color="#2569c4" />
+        <stop offset="0.55" stop-color="#4a96e0" />
+        <stop offset="1" stop-color="#c4e2f8" />
+      </linearGradient>
+      <linearGradient id="lh-tarmac" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d4c3a4" />
+        <stop offset="1" stop-color="#bba98c" />
+      </linearGradient>
+      <linearGradient id="lh-floor" gradientUnits="userSpaceOnUse" x1="0" y1="458" x2="0" y2="800">
+        <stop offset="0" stop-color="#f6e0cd" />
+        <stop offset="1" stop-color="#e2bfa4" />
+      </linearGradient>
+      <linearGradient id="lh-gloss" gradientUnits="userSpaceOnUse" x1="0" y1="458" x2="0" y2="700">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.45" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="lh-maroon" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#9b2338" />
+        <stop offset="1" stop-color="#6c1527" />
+      </linearGradient>
+      <linearGradient id="lh-yellow" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fcd534" />
+        <stop offset="1" stop-color="#e9a912" />
+      </linearGradient>
+
+      <clipPath id="lh-fuselage-clip">
+        <path d="M724 322C724 298 748 284 782 281L1285 266C1330 262 1372 246 1394 230L1398 258C1390 300 1345 332 1295 336L790 350C748 352 724 344 724 322Z" />
+      </clipPath>
+
+      <!-- little top-down plane, pointing right -->
+      <path id="lh-plane" d="M20 0L10-3L-2-3L-12-16L-17-16L-11-3L-18-3L-22-8L-25-8L-22 0L-25 8L-22 8L-18 3L-11 3L-17 16L-12 16L-2 3L10 3Z" />
+
+      <g id="lh-cloud">
+        <circle cx="30" cy="30" r="18" /><circle cx="55" cy="22" r="22" /><circle cx="82" cy="30" r="17" />
+        <rect x="14" y="30" width="86" height="17" rx="8" />
+      </g>
+
+      <g id="lh-plant">
+        <path d="M0 445C10 370 50 320 110 296C82 340 50 395 0 445Z" fill="#2f6b43" />
+        <path d="M0 445C5 400 20 350 60 320C50 360 30 410 0 445Z" fill="#3c8553" />
+        <path d="M0 445C30 400 80 370 140 372C100 395 50 420 0 445Z" fill="#276039" />
+        <path d="M0 445C0 380 -5 330 18 280C38 330 28 390 0 445Z" fill="#3a7d4f" />
+      </g>
+
+      <g id="lh-benchbase">
+        <rect x="-8" y="62" width="18" height="92" rx="9" fill="#b5873a" />
+        <rect x="480" y="62" width="18" height="92" rx="9" fill="#b5873a" />
+        <rect x="0" y="100" width="490" height="44" rx="12" fill="#651527" />
+        <rect x="14" y="0" width="152" height="108" rx="14" fill="#7b1d2e" />
+        <rect x="170" y="0" width="152" height="108" rx="14" fill="#7b1d2e" />
+        <rect x="326" y="0" width="152" height="108" rx="14" fill="#7b1d2e" />
+        <rect x="14" y="0" width="152" height="7" rx="3.5" fill="#963045" />
+        <rect x="170" y="0" width="152" height="7" rx="3.5" fill="#963045" />
+        <rect x="326" y="0" width="152" height="7" rx="3.5" fill="#963045" />
+        <rect x="20" y="144" width="450" height="8" rx="4" fill="#b5873a" />
+        <rect x="56" y="150" width="10" height="54" rx="3" fill="#b5873a" />
+        <rect x="424" y="150" width="10" height="54" rx="3" fill="#b5873a" />
+        <path d="M40 204H82A8 8 0 0 0 82 198H66V196H56V198H40A3 3 0 0 0 40 204Z" fill="#b5873a" />
+        <path d="M408 204H450A3 3 0 0 0 450 198H434V196H424V198H408A8 8 0 0 0 408 204Z" fill="#b5873a" />
+      </g>
+    </defs>
+
+    <!-- ===== room ===== -->
+    <g id="lh-room">
+      <rect x="-3000" y="-3000" width="6500" height="3450" fill="url(#lh-sky)" />
+
+      <g fill="#fff" opacity="0.9">
+        {clouds.map(([x, y, s], i) => (
+          <g transform={`translate(${x} ${y}) scale(${s})`}>
+            <use href="#lh-cloud" class="lh-drift" style={`animation-delay:${-i * 3.1}s`} />
+          </g>
+        ))}
+      </g>
+
+      <!-- skyline + tower -->
+      <g>
+        {buildings.map((b) => (
+          <rect x={b.x} y={372 - b.h} width={b.w} height={b.h + 2} fill={b.tone ? '#8aaccb' : '#9dbad4'} />
+        ))}
+        <path d="M600 372L603 318H613L616 372Z" fill="#7e9fbe" />
+        <path d="M588 318H628L621 298H595Z" fill="#6d8fb0" />
+        <path d="M593 308H623L621 300H595Z" fill="#c9e1f3" />
+        <line x1="608" y1="298" x2="608" y2="282" stroke="#6d8fb0" stroke-width="2" />
+      </g>
+
+      <!-- tarmac -->
+      <rect x="-3000" y="372" width="6500" height="76" fill="url(#lh-tarmac)" />
+      <line x1="-3000" y1="402" x2="3500" y2="402" stroke="#e9cf6a" stroke-width="2" stroke-dasharray="22 16" opacity="0.5" />
+
+      <!-- plane -->
+      <g id="lh-planebody">
+        <path d="M962 334H1190L1244 352H1004Z" fill="#cdd2d9" />
+        <rect x="1086" y="338" width="90" height="46" rx="23" fill="#c4c9d1" />
+        <ellipse cx="1092" cy="361" rx="8" ry="19" fill="#4c5058" />
+        <path d="M724 322C724 298 748 284 782 281L1285 266C1330 262 1372 246 1394 230L1398 258C1390 300 1345 332 1295 336L790 350C748 352 724 344 724 322Z" fill="#f4f1ec" />
+        <g clip-path="url(#lh-fuselage-clip)">
+          <path d="M700 326L1300 304L1400 262V420H700Z" fill="#7b1d2e" />
+          <path d="M700 322L1300 300L1400 258" fill="none" stroke="#c9a24b" stroke-width="2.5" />
+        </g>
+        <path d="M1292 268L1338 226H1392L1406 262Z" fill="#7b1d2e" />
+        <path d="M1344 253C1338 247 1340 237 1346 234C1350 232 1353 235 1351 239C1349 244 1352 247 1358 248C1364 249 1366 254 1360 256C1354 258 1348 257 1344 253Z" fill="#f4f1ec" />
+        <path d="M768 292H784L781 300H770ZM787 292H802L799 300H789Z" fill="#20395c" />
+        {windows.map((x) => <rect x={x} y={297 - (x - 846) * 0.012} width="11" height="14" rx="5" fill="#2b4a73" />)}
+      </g>
+
+      <!-- window frame -->
+      <g fill="#b9a98a">
+        <rect x="-3000" y="219" width="6500" height="5" opacity="0.9" />
+        {[-620, -310, 3, 311, 978, 1405, 1733, 2043].map((x) => <rect x={x} y="-3000" width="16" height="3445" />)}
+      </g>
+      <rect x="-3000" y="440" width="6500" height="18" fill="#cbb892" />
+      <rect x="-3000" y="440" width="6500" height="3" fill="#e6d7b4" />
+
+      <!-- floor -->
+      <rect x="-3000" y="458" width="6500" height="900" fill="url(#lh-floor)" />
+      <g stroke="#fff" stroke-opacity="0.38" stroke-width="1.6">
+        {vLines.map((l) => <line x1={l.x1} y1="458" x2={l.x2} y2="1000" />)}
+        {hLines.map((y) => <line x1="-3000" y1={y} x2="3500" y2={y} />)}
+      </g>
+      <rect x="-3000" y="458" width="6500" height="260" fill="url(#lh-gloss)" />
+
+      <!-- plants (moved to the screen edges by script) -->
+      <use id="lh-plantL" href="#lh-plant" />
+      <use id="lh-plantR" href="#lh-plant" />
+    </g>
+
+    <!-- ===== benches ===== -->
+    <g id="lh-benches">
+      <use href="#lh-benchbase" x="70" y="380" />
+      <use href="#lh-benchbase" x="912" y="380" />
+      <g fill="none" stroke="#f1e0c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" font-family="DM Sans, sans-serif">
+        <!-- left: envelope, heart, hotel -->
+        <g transform="translate(70 380)">
+          <rect x="63" y="30" width="54" height="36" rx="3" />
+          <path d="M63 33L90 52L117 33" />
+          <path d="M246 68C224 52 226 34 238 33C243 33 246 37 246 40C246 37 249 33 254 33C266 34 268 52 246 68Z" />
+          <rect x="384" y="36" width="36" height="32" />
+          <path d="M380 36H424" />
+          <rect x="398" y="54" width="8" height="14" />
+          <path d="M389 43H393M397 43H401M405 43H409M413 43H417" stroke-width="2.5" />
+          <circle cx="394" cy="29" r="1.6" fill="#f1e0c8" /><circle cx="402" cy="26" r="1.6" fill="#f1e0c8" /><circle cx="410" cy="29" r="1.6" fill="#f1e0c8" />
+        </g>
+        <!-- right: money bag, check in, question mark -->
+        <g transform="translate(912 380)">
+          <path d="M82 28H98L93 37H87Z" />
+          <path d="M87 37C70 48 66 70 90 70C114 70 110 48 93 37Z" />
+          <text x="90" y="63" text-anchor="middle" font-size="22" font-weight="700" fill="#f1e0c8" stroke="none">£</text>
+          <text x="246" y="46" text-anchor="middle" font-size="18" font-weight="700" fill="#f1e0c8" stroke="none" letter-spacing="1">CHECK</text>
+          <text x="246" y="68" text-anchor="middle" font-size="18" font-weight="700" fill="#f1e0c8" stroke="none" letter-spacing="1">IN</text>
+          <text x="402" y="70" text-anchor="middle" font-size="58" font-weight="500" fill="#f1e0c8" stroke="none">?</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- ===== suitcases (roll in) ===== -->
+    <g class="lh-roll lh-roll-m">
+      <ellipse cx="665" cy="597" rx="70" ry="6" fill="#000" opacity="0.18" />
+      <g id="lh-caseM">
+        <rect x="640" y="372" width="5" height="36" fill="#b9bdc4" />
+        <rect x="684" y="372" width="5" height="36" fill="#b9bdc4" />
+        <rect x="636" y="364" width="58" height="9" rx="4.5" fill="#26262b" />
+        <rect x="603" y="404" width="124" height="176" rx="18" fill="url(#lh-maroon)" />
+        <rect x="603" y="404" width="124" height="14" rx="7" fill="#5c1120" opacity="0.7" />
+        <g stroke="#000" stroke-opacity="0.13" stroke-width="3"><line x1="640" y1="424" x2="640" y2="566" /><line x1="665" y1="424" x2="665" y2="566" /><line x1="690" y1="424" x2="690" y2="566" /></g>
+        <!-- generic shield sticker (not a club crest) -->
+        <path d="M648 436H682V464C682 478 670 486 665 489C660 486 648 478 648 464Z" fill="#cf2434" stroke="#f3ead6" stroke-width="3" />
+        <text x="665" y="466" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="11" fill="#f3ead6">COYG</text>
+        <circle cx="700" cy="523" r="13" fill="#f3ead6" />
+        <path d="M700 533V520" stroke="#6b4a2a" stroke-width="2" /><path d="M700 520C692 518 690 513 692 512M700 520C708 518 710 513 708 512M700 520C698 514 702 511 705 511" fill="none" stroke="#2f8a4f" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="633" cy="541" r="13" fill="#f3ead6" />
+        <use href="#lh-plane" transform="translate(633 541) rotate(-25) scale(.4)" fill="#7b1d2e" />
+        <g transform="translate(678 549)"><circle cx="-6" cy="0" r="5.5" fill="#26262b" /><circle cx="6" cy="0" r="5.5" fill="#26262b" /><path d="M-1 -1H1" stroke="#26262b" stroke-width="2" /></g>
+        <g class="lh-wheel-wrap">
+          <rect x="620" y="578" width="10" height="6" fill="#2a2a2f" /><rect x="700" y="578" width="10" height="6" fill="#2a2a2f" />
+          <g class="lh-wheel"><circle cx="625" cy="588" r="9" fill="#1c1c20" /><line x1="625" y1="580" x2="625" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="625" cy="588" r="2.6" fill="#8d8d96" /></g>
+          <g class="lh-wheel"><circle cx="705" cy="588" r="9" fill="#1c1c20" /><line x1="705" y1="580" x2="705" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="705" cy="588" r="2.6" fill="#8d8d96" /></g>
+        </g>
+      </g>
+      <use href="#lh-caseM" transform="translate(0 1194) scale(1 -1)" opacity="0.14" />
+    </g>
+
+    <g class="lh-roll lh-roll-y">
+      <ellipse cx="789" cy="597" rx="66" ry="6" fill="#000" opacity="0.18" />
+      <g id="lh-caseY">
+        <rect x="767" y="360" width="5" height="36" fill="#b9bdc4" />
+        <rect x="808" y="360" width="5" height="36" fill="#b9bdc4" />
+        <rect x="762" y="352" width="56" height="9" rx="4.5" fill="#26262b" />
+        <rect x="731" y="392" width="116" height="188" rx="18" fill="url(#lh-yellow)" />
+        <rect x="731" y="392" width="116" height="14" rx="7" fill="#c98a0a" opacity="0.6" />
+        <g stroke="#000" stroke-opacity="0.1" stroke-width="3"><line x1="758" y1="412" x2="758" y2="568" /><line x1="781" y1="412" x2="781" y2="568" /><line x1="804" y1="412" x2="804" y2="568" /></g>
+        <rect x="742" y="434" width="88" height="30" rx="15" fill="#f8b9d1" stroke="#fff" stroke-width="2.5" transform="rotate(-4 786 449)" />
+        <text x="786" y="456" text-anchor="middle" font-family="DM Sans, sans-serif" font-style="italic" font-weight="700" font-size="18" fill="#d33c85" transform="rotate(-4 786 449)">Swiftie</text>
+        <g transform="translate(768 500)">
+          <circle r="15" fill="#c9cad8" stroke="#fff" stroke-width="2" />
+          <path d="M-15 0H15M0 -15V15M-10 -10C-4 -4 4 -4 10 -10M-10 10C-4 4 4 4 10 10" stroke="#8b8da6" stroke-width="1.2" fill="none" />
+          <path d="M-6 -7L-3 -4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
+        </g>
+        <path d="M815 474L818 482L827 483L820 489L822 498L815 493L808 498L810 489L803 483L812 482Z" fill="#46a2e3" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+        <path d="M816 536C802 526 802 514 810 514C813 514 816 517 816 519C816 517 819 514 822 514C830 514 830 526 816 536Z" fill="#ef476f" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+        <g class="lh-wheel-wrap">
+          <rect x="747" y="578" width="10" height="6" fill="#2a2a2f" /><rect x="821" y="578" width="10" height="6" fill="#2a2a2f" />
+          <g class="lh-wheel"><circle cx="752" cy="588" r="9" fill="#1c1c20" /><line x1="752" y1="580" x2="752" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="752" cy="588" r="2.6" fill="#8d8d96" /></g>
+          <g class="lh-wheel"><circle cx="826" cy="588" r="9" fill="#1c1c20" /><line x1="826" y1="580" x2="826" y2="596" stroke="#6e6e76" stroke-width="2" /><circle cx="826" cy="588" r="2.6" fill="#8d8d96" /></g>
+        </g>
+      </g>
+      <use href="#lh-caseY" transform="translate(0 1194) scale(1 -1)" opacity="0.14" />
+    </g>
+
+    <!-- ===== departures board ===== -->
+    <g id="lh-board">
+      <line x1="1068" y1="-3000" x2="1068" y2="46" stroke="#2a2d34" stroke-width="4" />
+      <line x1="1366" y1="-3000" x2="1366" y2="46" stroke="#2a2d34" stroke-width="4" />
+      <rect x="1018" y="45" width="397" height="163" rx="6" fill="#14171d" stroke="#0a0c10" stroke-width="2" />
+      <rect x="1024" y="51" width="385" height="151" rx="3" fill="none" stroke="#2b2f38" stroke-width="1.5" />
+      <use href="#lh-plane" transform="translate(1086 72) scale(1.15)" fill="#f2b33d" />
+      <text x="1130" y="82" font-family="DM Sans, sans-serif" font-weight="700" font-size="27" fill="#f2b33d">Departures</text>
+      <rect x="1032" y="98" width="369" height="2.5" fill="#f2b33d" />
+      <g id="lh-cells"></g>
+    </g>
+
+    <!-- ===== headline + flight path ===== -->
+    <g id="lh-hl-wide" class="lh-hl">
+      <text class="lh-line" x="82" y="112" style="transition-delay:0s">A WEDDING? TECHNICALLY.</text>
+      <text class="lh-line" x="82" y="176" style="transition-delay:.35s">A HOLIDAY? ABSOLUTELY.</text>
+    </g>
+    <g id="lh-hl-tall" class="lh-hl">
+      <text class="lh-line" x="0" y="0" style="transition-delay:0s">A WEDDING?</text>
+      <text class="lh-line" x="0" y="0" style="transition-delay:.2s">TECHNICALLY.</text>
+      <text class="lh-line" x="0" y="0" style="transition-delay:.45s">A HOLIDAY?</text>
+      <text class="lh-line" x="0" y="0" style="transition-delay:.65s">ABSOLUTELY.</text>
+    </g>
+
+    <g id="lh-flight">
+      <mask id="lh-flightmask" maskUnits="userSpaceOnUse" x="300" y="150" width="420" height="150">
+        <path id="lh-maskpath" d="M372 217C408 215 432 240 470 238C492 237 508 234 520 232C500 218 492 208 500 200C507 193 518 196 520 204C522 196 533 193 540 200C548 208 540 218 520 232C548 236 590 236 626 214" fill="none" stroke="#fff" stroke-width="12" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+      </mask>
+      <path id="lh-flightpath" d="M372 217C408 215 432 240 470 238C492 237 508 234 520 232C500 218 492 208 500 200C507 193 518 196 520 204C522 196 533 193 540 200C548 208 540 218 520 232C548 236 590 236 626 214" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 9" mask="url(#lh-flightmask)" />
+      <use id="lh-flightplane" href="#lh-plane" fill="#fff" opacity="0" transform="translate(372 217)" />
+    </g>
+  </svg>
+</section>
+
+<style is:global>
+  #lounge{
+    position:relative;width:100%;height:100vh;height:100svh;min-height:520px;
+    overflow:hidden;background:#4a96e0;
+  }
+  #lh-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .lh-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+  .lh-drift{animation:lh-drift 38s ease-in-out infinite alternate}
+  @keyframes lh-drift{from{transform:translateX(-18px)}to{transform:translateX(18px)}}
+
+  /* suitcases: parked off screen until .go */
+  #lh-svg .lh-roll{transform:translateX(var(--lh-d,-1600px))}
+  #lh-svg .lh-wheel{transform-box:fill-box;transform-origin:center;transform:rotate(var(--lh-r,-10000deg))}
+  #lounge.go .lh-roll{animation:lh-roll 2.5s cubic-bezier(.14,.7,.22,1) both}
+  #lounge.go .lh-roll-y{animation-delay:.4s;animation-duration:2.6s}
+  #lounge.go .lh-roll-m{animation-delay:.05s}
+  #lounge.go .lh-wheel{animation:lh-spin 2.5s cubic-bezier(.14,.7,.22,1) both}
+  #lounge.go .lh-roll-y .lh-wheel{animation-delay:.4s;animation-duration:2.6s}
+  #lounge.go .lh-roll-m .lh-wheel{animation-delay:.05s}
+  @keyframes lh-roll{from{transform:translateX(var(--lh-d))}to{transform:translateX(0)}}
+  @keyframes lh-spin{from{transform:rotate(var(--lh-r))}to{transform:rotate(0)}}
+
+  /* board */
+  #lh-svg .lh-cell{transform-box:fill-box;transform-origin:center}
+  #lh-svg .lh-cell text{
+    font-family:"Share Tech Mono",ui-monospace,monospace;font-size:20px;fill:#ece8df;
+    text-anchor:middle;dominant-baseline:central;
+  }
+  #lh-svg .lh-cell rect{fill:#1c2028}
+  #lh-svg .lh-cell line{stroke:#0e1015;stroke-width:1.2}
+
+  /* headline */
+  #lh-svg .lh-line{
+    font-family:"DM Sans",system-ui,sans-serif;font-style:italic;font-weight:700;
+    fill:#fff;font-size:58px;letter-spacing:.01em;
+    filter:drop-shadow(0 2px 0 rgba(12,48,102,.28));
+    opacity:0;transform:translateY(26px);
+    transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1);
+  }
+  #lounge.go2 .lh-line{opacity:1;transform:none}
+  #lh-svg .lh-hl{display:none}
+  #lounge[data-mode="wide"] #lh-hl-wide{display:block}
+  #lounge[data-mode="tall"] #lh-hl-tall{display:block}
+
+  @media (prefers-reduced-motion:reduce){
+    #lh-svg *{animation:none!important;transition:none!important}
+    #lh-svg .lh-roll,#lh-svg .lh-wheel{transform:none}
+  }
+</style>
+
+<script is:inline>
+(function(){
+  const hero  = document.getElementById('lounge');
+  const svg   = document.getElementById('lh-svg');
+  const NS    = 'http://www.w3.org/2000/svg';
+  const BW = 1424, BH = 634;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const BOARD = ['CHESTERMAN-SKEEN WEDDING', 'DOMINICAN REPUBLIC', 'BOARDING 2029'];
+  const DX = 14.6, ROWY = [122, 152, 182], X0 = 1018 + (397 - 24 * DX) / 2;
+  const POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-';
+
+  // ---- build the board cells
+  const cellsHost = document.getElementById('lh-cells');
+  const cells = [];
+  BOARD.forEach((txt, r) => {
+    [...txt].forEach((ch, i) => {
+      const cx = X0 + i * DX + DX / 2, cy = ROWY[r];
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'lh-cell');
+      if (ch !== ' ') {
+        g.innerHTML =
+          '<rect x="' + (cx - 6.6) + '" y="' + (cy - 12) + '" width="13.2" height="24" rx="1.5"></rect>' +
+          '<line x1="' + (cx - 6.6) + '" y1="' + cy + '" x2="' + (cx + 6.6) + '" y2="' + cy + '"></line>';
+      }
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', cx); t.setAttribute('y', cy + 1);
+      g.appendChild(t);
+      cellsHost.appendChild(g);
+      cells.push({ r, i, ch, t, g });
+    });
+  });
+  const setText = (c, s) => { c.t.textContent = s; };
+  // flip the card: squash to a line and back, swapping the letter at the half-way point
+  const STEP = 110;                       // ms per flip
+  function flip(c, ch, t){
+    if (c.g.animate) c.g.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.06)' }, { transform: 'scaleY(1)' }], { duration: STEP, easing: 'ease-in-out' });
+    timers.push(setTimeout(() => { if (t === token) setText(c, ch); }, STEP * 0.45));
+  }
+
+  // ---- layout: one SVG, but the camera (viewBox) and a few groups adapt to the screen
+  const $ = id => document.getElementById(id);
+  const hlWide = $('lh-hl-wide'), hlTall = $('lh-hl-tall'), board = $('lh-board'), flight = $('lh-flight');
+  const wideLines = hlWide.querySelectorAll('.lh-line'), tallLines = hlTall.querySelectorAll('.lh-line');
+
+  function fit(el, targetW, base){
+    el.style.fontSize = base + 'px';
+    const w = el.getBBox().width;
+    const fs = w ? base * targetW / w : base;
+    return fs;
+  }
+
+  function layout(){
+    const w = hero.clientWidth, h = hero.clientHeight;
+    if (!w || !h) return;
+    const a = w / h;
+    let x0, y0, W, H, mode;
+    if (a >= 1.15) {
+      mode = 'wide';
+      if (a >= BW / BH) { H = BH; W = H * a; x0 = (BW - W) / 2; y0 = 0; }
+      else { W = BW; H = W / a; x0 = 0; y0 = BH - H; }
+    } else {
+      mode = 'tall';
+      H = 820; W = H * a;
+      if (W < 400) { W = 400; H = W / a; }
+      x0 = 725 - W / 2; y0 = BH - H;
+    }
+    hero.dataset.mode = mode;
+    svg.setAttribute('viewBox', x0 + ' ' + y0 + ' ' + W + ' ' + H);
+
+    // suitcases start just off the left edge; wheels turn the matching distance (radius 9)
+    const d = Math.floor(x0 - 900);
+    svg.style.setProperty('--lh-d', d + 'px');
+    svg.style.setProperty('--lh-r', (d / 9 * 180 / Math.PI) + 'deg');
+
+    $('lh-plantL').setAttribute('transform', 'translate(' + x0 + ' 0)');
+    $('lh-plantR').setAttribute('transform', 'translate(' + (x0 + W) + ' 0) scale(-1 1)');
+
+    if (mode === 'wide') {
+      board.setAttribute('transform', 'translate(0 ' + y0 + ')');
+      const fs = fit(wideLines[0], 730, 58);
+      wideLines.forEach((l, i) => { l.style.fontSize = fs + 'px'; l.setAttribute('y', 112 + y0 + i * fs * 1.1); });
+      flight.setAttribute('transform', 'translate(0 ' + (y0 + Math.max(0, (fs - 58) * 2)) + ')');
+      flight.style.display = '';
+    } else {
+      const m = 24, tw = W - m * 2;
+      const fs = Math.min(56, fit(tallLines[1], tw, 56));
+      tallLines.forEach((l, i) => {
+        l.style.fontSize = fs + 'px';
+        l.setAttribute('x', x0 + m);
+        l.setAttribute('y', y0 + 64 + i * fs * 1.08);
+      });
+      const hlBottom = y0 + 64 + 3 * fs * 1.08;
+      const fsc = Math.min(1, tw / 300);
+      flight.setAttribute('transform', 'translate(' + (x0 + m - 372 * fsc) + ' ' + (hlBottom + 36 - 217 * fsc) + ') scale(' + fsc + ')');
+      flight.style.display = '';
+      const s = tw / 397;
+      const by = hlBottom + 74;
+      board.setAttribute('transform', 'translate(' + (x0 + m) + ' ' + by + ') scale(' + s + ') translate(-1018 -45)');
+    }
+  }
+
+  // ---- the show
+  let token = 0, timers = [];
+  const wait = ms => new Promise(res => timers.push(setTimeout(res, ms)));
+  const alive = t => t === token;
+
+  const fpath = $('lh-flightpath'), fmask = $('lh-maskpath'), fplane = $('lh-flightplane');
+  function planeAt(p){
+    const L = fpath.getTotalLength();
+    const pt = fpath.getPointAtLength(p * L);
+    const pt2 = fpath.getPointAtLength(Math.min(L, p * L + 1.5));
+    const ang = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
+    fplane.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y + ') rotate(' + ang + ')');
+  }
+
+  function reset(){
+    token++; timers.forEach(clearTimeout); timers = [];
+    hero.classList.remove('go', 'go2');
+    cells.forEach(c => { setText(c, ''); c.locked = false; });
+    fmask.setAttribute('stroke-dashoffset', 100);
+    fplane.setAttribute('opacity', 0);
+    planeAt(0);
+  }
+
+  function showFinal(){
+    token++; timers.forEach(clearTimeout);
+    hero.classList.add('go', 'go2');
+    cells.forEach(c => setText(c, c.ch === ' ' ? '' : c.ch));
+    fmask.setAttribute('stroke-dashoffset', 0);
+    fplane.setAttribute('opacity', 1);
+    planeAt(1);
+  }
+
+  // Letters tick over one by one, left to right, row by row. Each one clicks through a few
+  // random characters before landing on the right one.
+  function ticker(t){
+    return new Promise(res => {
+      const FLIPS = 4, STAGGER = 120, ROWGAP = 350;
+      let n = 0, lastRow = 0, delay = 0;
+      cells.forEach(c => {
+        if (c.r !== lastRow) { delay += ROWGAP; lastRow = c.r; }
+        if (c.ch === ' ') { delay += STAGGER * 0.6; c.startAt = -1; return; }
+        c.startAt = delay; delay += STAGGER; c.step = -1; n++;
+      });
+      const end = delay + (FLIPS + 1) * STEP;
+      const t0 = performance.now();
+      const iv = setInterval(() => {
+        if (!alive(t)) { clearInterval(iv); return res(); }
+        const now = performance.now() - t0;
+        cells.forEach(c => {
+          if (c.startAt < 0 || c.locked) return;
+          const step = Math.floor((now - c.startAt) / STEP);
+          if (step < 0 || step === c.step) return;
+          c.step = step;
+          if (step >= FLIPS) { flip(c, c.ch, t); c.locked = true; }
+          else flip(c, POOL[Math.floor(Math.random() * POOL.length)], t);
+        });
+        if (now > end) { clearInterval(iv); res(); }
+      }, 25);
+      timers.push(iv);
+    });
+  }
+
+  function drawFlight(t){
+    return new Promise(res => {
+      const dur = 1900, t0 = performance.now();
+      fplane.setAttribute('opacity', 1);
+      const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      (function step(now){
+        if (!alive(t)) return res();
+        const p = Math.min(1, (now - t0) / dur), e = ease(p);
+        fmask.setAttribute('stroke-dashoffset', 100 * (1 - e));
+        planeAt(e);
+        p < 1 ? requestAnimationFrame(step) : res();
+      })(t0);
+    });
+  }
+
+  async function run(){
+    reset();
+    const t = token;
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch(e){} }
+    layout();
+    if (reduce) return showFinal();
+    await wait(500);           if (!alive(t)) return;
+    hero.classList.add('go');                       // 1. suitcases roll in
+    await wait(3400);          if (!alive(t)) return;
+    await ticker(t);           if (!alive(t)) return;   // 2. board flickers, then locks
+    await wait(400);           if (!alive(t)) return;
+    hero.classList.add('go2');                      // 3. headline
+    await wait(1400);          if (!alive(t)) return;
+    await drawFlight(t);                            //    heart flight path
+  }
+
+  // keep the layout right while resizing
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(hero); else window.addEventListener('resize', layout);
+  layout();
+  reset();
+
+  // start when the chat intro slides away (or straight away if there is no intro)
+  const intro = document.getElementById('wc-intro');
+  let started = false;
+  const go = () => { if (started) return; started = true; run(); };
+  document.addEventListener('chatintro:leaving', go);
+  document.addEventListener('chatintro:start', () => { started = false; reset(); });
+  if (!intro || intro.style.display === 'none') go();
+  setTimeout(go, 45000);   // safety net
+  window.loungePlay = () => { started = true; run(); };
+})();
+</script>
